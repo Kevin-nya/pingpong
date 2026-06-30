@@ -122,6 +122,9 @@ int main () {
 
     
     InitWindow(SW,SH, "PingPong");
+
+    InitAudioDevice();
+    Sound impactSound = LoadSound("/home/kevin/Downloads/pingpong/sound/ballimpact.mp3");
     SetTargetFPS(60);
     while (WindowShouldClose() == false)
     {
@@ -138,10 +141,17 @@ int main () {
 
         if(CheckCollisionCircleRec({(float)b.x,(float)b.y},b.r,{u.x,u.y,u.w,u.h})){
             b.speedx *= -1;
+            PlaySound(impactSound);
         }
         if(CheckCollisionCircleRec({(float)b.x,(float)b.y},b.r,{c.x,c.y,c.w,c.h})){
-            b.speedx *= -1;}
-        
+            b.speedx *= -1;
+            PlaySound(impactSound);
+         
+        }
+        if (b.compscore == 5){
+            DrawText("Cmputer Wins",SW/2,SH/2,300,WHITE);
+            
+        }
        //DrawText("Comp", 100, 50, 20, WHITE);
        //DrawText("User", SW-200, 50, 20, WHITE);
        DrawText(TextFormat("%i",b.userscore), SW-200, 100, 20, WHITE);
