@@ -1,163 +1,225 @@
-#include "raylib.h" 
-class Ball{
-    public:
-    int x,y;
+#include "raylib.h"
+
+class Ball
+{
+public:
+    int x, y;
     int r;
     int speedx, speedy;
     int userscore = 0;
     int compscore = 0;
-    void Draw(){
-DrawCircle(x,y,r,RED);
+
+    void Draw()
+    {
+        DrawCircle(x, y, r, RED);
     }
 
-    void update(){
-        x= x+speedx;
-        y = y+speedy;
-        if(y+r>=GetScreenHeight()|| y-r<=0){
+    void update()
+    {
+        x += speedx;
+        y += speedy;
+
+        if (y + r >= GetScreenHeight() || y - r <= 0)
+        {
             speedy *= -1;
         }
-    
-        if(x<=0){
-       resetball();
-       userscore++;
-    }
-    
-    
-    if(x>=GetScreenWidth()){
-         resetball();
-         compscore++;   
-    }
-  }
-  void resetball()
-  {
-        x=GetScreenWidth()/2;
-        y=GetScreenHeight()/2;
 
-        int change[2] ={-1,1};
-        speedx *= change[GetRandomValue(0,1)];
-        speedy *= change[GetRandomValue(0,1)];
-        
+        if (x <= 0)
+        {
+            resetball();
+            userscore++;
+        }
+
+        if (x >= GetScreenWidth())
+        {
+            resetball();
+            compscore++;
+        }
     }
 
+    void resetball()
+    {
+        x = GetScreenWidth() / 2;
+        y = GetScreenHeight() / 2;
+
+        int change[2] = { -1, 1 };
+        speedx *= change[GetRandomValue(0, 1)];
+        speedy *= change[GetRandomValue(0, 1)];
+    }
 };
 
-class urec{
-    public:
+class urec
+{
+public:
     float x;
     float y;
     float w;
     float h;
     float speed;
-    
-    void Draw(){
-        DrawRectangle(x,y,w,h,BLUE);
-    }
-   void update(){
-      /* if(IsKeyDown(KEY_D)){
-            y =y + speed;
 
-        }
-        if(IsKeyDown(KEY_U)){
-            y = y-speed;
-        }
-        */
-       Vector2 mousePos = GetMousePosition();
-y = mousePos.y;
-/*x = mousePos.x;*/
+    void Draw()
+    {
+        DrawRectangle(x, y, w, h, BLUE);
+    }
+
+    void update()
+    {
+        Vector2 mousePos = GetMousePosition();
+        y = mousePos.y;
+
         limit();
     }
-    //This function is to limit the user rectangle within the screen
-    void limit(){
 
-    
-        if(y+h>=GetScreenHeight()){
-            y = GetScreenHeight()-h;
-        }
+    void limit()
+    {
+        if (y + h >= GetScreenHeight())
+            y = GetScreenHeight() - h;
 
-        if(y<=0){
-            y=0;
-        }
-    }
-    
-};
-
-class crec: public urec{
-    public:
-    void update(int b_y){
-        if(y + h/2 > b_y){
-            y = y - speed;
-        }
-
-        if(y + h/2 < b_y){
-            y = y + speed;
-        }
+        if (y <= 0)
+            y = 0;
     }
 };
 
-int main () {
-    int SW = 1200;
-    int SH = 600;
-    
+class crec : public urec
+{
+public:
+    void update(int ballY)
+    {
+        if (y + h / 2 > ballY)
+            y -= speed;
+
+        if (y + h / 2 < ballY)
+            y += speed;
+    }
+};
+
+int main()
+{
+    const int SW = 1200;
+    const int SH = 600;
+
+    InitWindow(SW, SH, "Ping Pong");
+    InitAudioDevice();
+    SetTargetFPS(60);
+
     Ball b;
-    b.x =SW/2;
-    b.y=SH/2;
-    b.r =50;
-    b.speedx =5;
-    b.speedy=5;
-     
+    b.x = SW / 2;
+    b.y = SH / 2;
+    b.r = 50;
+    b.speedx = 5;
+    b.speedy = 5;
+
     urec u;
-    u.x =SW-100;
-    u.y =SH/2;
+    u.x = SW - 100;
+    u.y = SH / 2;
     u.w = 20;
     u.h = 100;
     u.speed = 5;
-    
+
     crec c;
     c.x = 100;
-    c.y = SH/2;
+    c.y = SH / 2;
     c.w = 20;
     c.h = 100;
-    c.speed = 5;    
+    c.speed = 3;      // Slightly slower than player
 
+    bool gameover = false;
 
-    
-    InitWindow(SW,SH, "PingPong");
+    Sound gamedown =LoadSound("/home/kevin/Downloads/pingpong/sound/gameover.mp3");
 
-    InitAudioDevice();
     Sound impactSound = LoadSound("/home/kevin/Downloads/pingpong/sound/ballimpact.mp3");
-    SetTargetFPS(60);
-    while (WindowShouldClose() == false)
+
+    while (!WindowShouldClose())
     {
+        // ---------------- UPDATE ----------------
+
+        if (!gameover)
+        {
+            b.update();
+            u.update();
+            c.update(b.y);
+
+            if (CheckCollisionCircleRec(
+                    {(float)b.x, (float)b.y},
+                    b.r,
+                    {u.x, u.y, u.w, u.h}))
+            {
+                b.speedx *= -1;
+                PlaySound(impactSound);
+            }
+
+            if (CheckCollisionCircleRec(
+                    {(float)b.x, (float)b.y},
+                    b.r,
+                    {c.x, c.y, c.w, c.h}))
+            {
+                b.speedx *= -1;
+                PlaySound(impactSound);
+            }
+
+            if (b.userscore >= 3 || b.compscore >= 3)
+            {
+                PlaySound(gamedown);
+                gameover = true;
+            }
+        }
+
+        // ---------------- DRAW ----------------
+
         BeginDrawing();
         ClearBackground(GRAY);
+
+        DrawLine(SW / 2, 0, SW / 2, SH, WHITE);
+
         b.Draw();
-        b.update();
         u.Draw();
-        u.update();
         c.Draw();
-        c.update(b.y);
-        
-       DrawLine(SW/2,0,SW/2,SH,WHITE);
 
-        if(CheckCollisionCircleRec({(float)b.x,(float)b.y},b.r,{u.x,u.y,u.w,u.h})){
-            b.speedx *= -1;
-            PlaySound(impactSound);
-        }
-        if(CheckCollisionCircleRec({(float)b.x,(float)b.y},b.r,{c.x,c.y,c.w,c.h})){
-            b.speedx *= -1;
-            PlaySound(impactSound);
-         
-        }
-        if (b.compscore == 5){
-            DrawText("Cmputer Wins",SW/2,SH/2,300,WHITE);
+        DrawText(TextFormat("%i", b.compscore), 100, 100, 40, WHITE);
+        DrawText(TextFormat("%i", b.userscore), SW - 200, 100, 40, WHITE);
+
+        if (gameover)
+        {
             
-        }
-       //DrawText("Comp", 100, 50, 20, WHITE);
-       //DrawText("User", SW-200, 50, 20, WHITE);
-       DrawText(TextFormat("%i",b.userscore), SW-200, 100, 20, WHITE);
-       DrawText(TextFormat("%i", b.compscore), 100, 100, 20, WHITE);
+            const char* msg =
+                (b.compscore >= 3) ? "Computer Wins!" : "Player Wins!";
 
-       EndDrawing();
+            int textWidth = MeasureText(msg, 40);
+
+            DrawText(
+                msg,
+                SW / 2 - textWidth / 2,
+                SH / 2 - 40,
+                40,
+                RED);
+
+            DrawText(
+                "Press R to Restart",
+                SW / 2 - MeasureText("Press R to Restart", 20) / 2,
+                SH / 2 + 20,
+                20,
+                WHITE);
+
+            if (IsKeyPressed(KEY_R))
+            {
+                b.userscore = 0;
+                b.compscore = 0;
+
+                b.speedx = 5;
+                b.speedy = 5;
+
+                b.resetball();
+
+                gameover = false;
+            }
+        }
+
+        EndDrawing();
     }
-       CloseWindow();
- }
+
+    UnloadSound(impactSound);
+    CloseAudioDevice();
+    CloseWindow();
+
+    return 0;
+}
